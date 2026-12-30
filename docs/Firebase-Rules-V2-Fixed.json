@@ -1,0 +1,307 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "departments": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true",
+      "$id": {
+        ".validate": "newData.child('name').val() === $id && $id.length <= 60"
+      }
+    },
+    "holidays": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true",
+      "$date": {
+        ".validate": "newData.child('name').isString()"
+      }
+    },
+    "settings": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true",
+      "office": {
+        "radius": {
+          ".validate": "newData.isNumber() && newData.val() >= 10 && newData.val() <= 5000"
+        }
+      }
+    },
+    "liveLocations": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth!=null && auth.uid===$uid && (!newData.exists() || (root.child('staff/'+auth.uid+'/role').val()==='employee' && root.child('staff/'+auth.uid+'/approved').val()===true && root.child('staff/'+auth.uid+'/status').val()==='active' && newData.child('attendanceId').isString() && now>=root.child('attendance/'+newData.child('attendanceId').val()+'/dayStart').val()+12600000 && now<root.child('attendance/'+newData.child('attendanceId').val()+'/dayStart').val()+41400000 && (!root.child('attendance/'+newData.child('attendanceId').val()+'/breaks/lunch/startAt').exists() || root.child('attendance/'+newData.child('attendanceId').val()+'/breaks/lunch/endAt').isNumber()) && (!root.child('attendance/'+newData.child('attendanceId').val()+'/breaks/snacks/startAt').exists() || root.child('attendance/'+newData.child('attendanceId').val()+'/breaks/snacks/endAt').isNumber())))",
+        ".validate": "newData.hasChildren(['lat','lng','accuracy','updatedAt','employeeId','workMode','attendanceId']) && newData.child('attendanceId').val()===root.child('lastCheckIn/'+auth.uid+'/id').val() && root.child('attendance/'+newData.child('attendanceId').val()+'/uid').val()===auth.uid && root.child('attendance/'+newData.child('attendanceId').val()+'/employeeId').val()===newData.child('employeeId').val() && root.child('staff/'+auth.uid+'/employeeId').val()===newData.child('employeeId').val() && root.child('attendance/'+newData.child('attendanceId').val()+'/workMode').val()===newData.child('workMode').val() && root.child('attendance/'+newData.child('attendanceId').val()+'/shareLocation').val()===true && root.child('attendance/'+newData.child('attendanceId').val()+'/checkInAt').isNumber() && !root.child('attendance/'+newData.child('attendanceId').val()+'/checkOutAt').exists()",
+        "lat": {
+          ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+        },
+        "lng": {
+          ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+        },
+        "accuracy": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "updatedAt": {
+          ".validate": "newData.val() === now"
+        },
+        "employeeId": {
+          ".validate": "newData.isString()"
+        },
+        "workMode": {
+          ".validate": "newData.val() === 'onsite' || newData.val() === 'wfh'"
+        },
+        "attendanceId": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "lastCheckIn": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true)",
+        ".write": "auth!=null && auth.uid===$uid && root.child('staff/'+auth.uid+'/role').val()==='employee' && root.child('staff/'+auth.uid+'/approved').val()===true && root.child('staff/'+auth.uid+'/status').val()==='active' && newData.exists() && newData.child('day').isNumber() && newData.child('id').isString() && newData.child('day').val()%86400000===0 && newData.child('day').val()<=now+19800000 && newData.child('day').val()>now+19800000-86400000 && (!data.exists() || newData.child('day').val()>data.child('day').val()) && newData.parent().parent().child('attendance/'+newData.child('id').val()+'/uid').val()===auth.uid && newData.parent().parent().child('attendance/'+newData.child('id').val()+'/dayStart').val()===newData.child('day').val()",
+        ".validate": "newData.hasChildren(['day','id'])",
+        "day": {
+          ".validate": "newData.isNumber()"
+        },
+        "id": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "attendance": {
+      ".indexOn": [
+        "uid",
+        "dayStart"
+      ],
+      ".read": "auth != null && (auth.token.admin === true || (query.orderByChild === 'uid' && query.equalTo === auth.uid))",
+      "$id": {
+        ".read": "auth != null && data.child('uid').val() === auth.uid",
+        ".write": "auth!=null && root.child('staff/'+auth.uid+'/role').val()==='employee' && root.child('staff/'+auth.uid+'/approved').val()===true && root.child('staff/'+auth.uid+'/status').val()==='active' && newData.exists() && newData.child('uid').val()===auth.uid && (!data.exists() || (data.child('uid').val()===auth.uid && !data.child('checkOutAt').exists())) && newData.parent().parent().child('lastCheckIn/'+auth.uid+'/id').val()===$id && newData.parent().parent().child('lastCheckIn/'+auth.uid+'/day').val()===newData.child('dayStart').val()",
+        "uid": {
+          ".validate": "newData.isString() && newData.val() === auth.uid && (!data.exists() || data.val() === newData.val())"
+        },
+        "employeeId": {
+          ".validate": "newData.isString() && (data.exists() ? data.val() === newData.val() : newData.val() === root.child('staff/' + auth.uid + '/employeeId').val())"
+        },
+        "dayStart": {
+          ".validate": "newData.isNumber() && (data.exists() ? data.val() === newData.val() : (newData.val() % 86400000 === 0 && newData.val() <= now + 19800000 && newData.val() > now + 19800000 - 86400000))"
+        },
+        "workMode": {
+          ".validate": "(newData.val() === 'onsite' || newData.val() === 'wfh') && (!data.exists() || data.val() === newData.val())"
+        },
+        "checkInAt": {
+          ".validate": "newData.isNumber() && (data.exists() ? data.val()===newData.val() : (newData.val()===now && now>=newData.parent().child('dayStart').val()+12600000 && now<newData.parent().child('dayStart').val()+41400000 && (newData.parent().child('dayStart').val()/86400000)%7!==3))"
+        },
+        "checkInLocation": {
+          ".validate": "newData.hasChildren(['lat','lng','accuracy'])",
+          "lat": {
+            ".validate": "newData.isNumber() && (data.exists() ? data.val() === newData.val() : newData.val() >= -90 && newData.val() <= 90)"
+          },
+          "lng": {
+            ".validate": "newData.isNumber() && (data.exists() ? data.val() === newData.val() : newData.val() >= -180 && newData.val() <= 180)"
+          },
+          "accuracy": {
+            ".validate": "newData.isNumber() && (data.exists() ? data.val() === newData.val() : newData.val() >= 0)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "checkOutAt": {
+          ".validate": "newData.isNumber() && !data.exists() && data.parent().exists() && newData.val()===now && newData.val()>=newData.parent().child('checkInAt').val() && newData.parent().child('shareLocation').val()===false && (!newData.parent().child('breaks/lunch/startAt').exists() || newData.parent().child('breaks/lunch/endAt').exists()) && (!newData.parent().child('breaks/snacks/startAt').exists() || newData.parent().child('breaks/snacks/endAt').exists())"
+        },
+        "checkOutLocation": {
+          ".validate": "data.exists() && newData.hasChildren(['lat','lng','accuracy']) && newData.child('lat').val() === data.child('lat').val() && newData.child('lng').val() === data.child('lng').val() && newData.child('accuracy').val() === data.child('accuracy').val()",
+          "lat": {
+            ".validate": "data.exists() && newData.val() === data.val()"
+          },
+          "lng": {
+            ".validate": "data.exists() && newData.val() === data.val()"
+          },
+          "accuracy": {
+            ".validate": "data.exists() && newData.val() === data.val()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        ".validate": "newData.hasChildren(['uid','employeeId','dayStart','workMode','checkInAt']) && newData.child('dayStart').val()<=now+19800000 && newData.child('dayStart').val()>now+19800000-86400000 && (data.exists() ? (data.child('checkInLocation').exists()===newData.child('checkInLocation').exists() && data.child('checkOutLocation').exists()===newData.child('checkOutLocation').exists() && (!data.child('shareLocation').exists() || newData.child('shareLocation').exists()) && (!data.child('breaks').exists() || newData.child('breaks').exists())) : (newData.child('shareLocation').isBoolean() && !newData.child('breaks').exists() && !newData.child('checkOutAt').exists() && !newData.child('checkOutLocation').exists() && (!newData.child('checkInLocation').exists() || (newData.child('workMode').val()==='onsite' && newData.child('shareLocation').val()===true))))",
+        "shareLocation": {
+          ".validate": "newData.isBoolean()"
+        },
+        "breaks": {
+          ".validate": "(newData.hasChild('lunch') || newData.hasChild('snacks')) && (!data.child('lunch').exists() || newData.child('lunch').exists()) && (!data.child('snacks').exists() || newData.child('snacks').exists()) && (!newData.child('lunch/startAt').exists() || !newData.child('snacks/startAt').exists() || (newData.child('lunch/endAt').exists() && newData.child('lunch/endAt').val()<=newData.child('snacks/startAt').val()) || (newData.child('snacks/endAt').exists() && newData.child('snacks/endAt').val()<=newData.child('lunch/startAt').val()))",
+          "lunch": {
+            ".validate": "newData.hasChildren(['startAt']) && (!data.child('endAt').exists() || newData.child('endAt').exists())",
+            "startAt": {
+              ".validate": "newData.isNumber() && (data.exists() ? data.val() === newData.val() : (newData.val() === now && newData.parent().parent().parent().child('checkInAt').val() <= now && now < newData.parent().parent().parent().child('dayStart').val() + 41400000))"
+            },
+            "endAt": {
+              ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('startAt').val() && (data.exists() ? data.val() === newData.val() : (data.parent().child('startAt').exists() && newData.val() === now)) && (!newData.parent().parent().parent().child('checkOutAt').exists() || newData.val() <= newData.parent().parent().parent().child('checkOutAt').val())"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "snacks": {
+            ".validate": "newData.hasChildren(['startAt']) && (!data.child('endAt').exists() || newData.child('endAt').exists())",
+            "startAt": {
+              ".validate": "newData.isNumber() && (data.exists() ? data.val() === newData.val() : (newData.val() === now && newData.parent().parent().parent().child('checkInAt').val() <= now && now < newData.parent().parent().parent().child('dayStart').val() + 41400000))"
+            },
+            "endAt": {
+              ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('startAt').val() && (data.exists() ? data.val() === newData.val() : (data.parent().child('startAt').exists() && newData.val() === now)) && (!newData.parent().parent().parent().child('checkOutAt').exists() || newData.val() <= newData.parent().parent().parent().child('checkOutAt').val())"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "geofenceExceptions": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$id": {
+        ".read": "auth != null && root.child('attendance/' + $id + '/uid').val() === auth.uid",
+        ".write": "auth != null && (auth.token.admin === true || (!data.exists() && newData.child('uid').val() === auth.uid && root.child('attendance/' + $id + '/uid').val() === auth.uid && root.child('staff/' + auth.uid + '/status').val() === 'active'))",
+        ".validate": "newData.hasChildren(['uid','reason','status'])",
+        "uid": {
+          ".validate": "!data.exists() || data.val() === newData.val()"
+        },
+        "reason": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300 && (!data.exists() || data.val() === newData.val())"
+        },
+        "status": {
+          ".validate": "auth.token.admin === true || newData.val() === 'pending'"
+        },
+        "createdAt": {
+          ".validate": "data.exists() ? data.val() === newData.val() : newData.val() === now"
+        },
+        "remarks": {
+          ".validate": "auth.token.admin === true"
+        },
+        "actionAt": {
+          ".validate": "auth.token.admin === true && newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "leaveRequests": {
+      ".indexOn": [
+        "uid"
+      ],
+      ".read": "auth != null && (auth.token.admin === true || (query.orderByChild === 'uid' && query.equalTo === auth.uid))",
+      "$id": {
+        ".write": "auth != null && (auth.token.admin === true || (!data.exists() && newData.child('uid').val() === auth.uid && root.child('staff/' + auth.uid + '/status').val() === 'active'))",
+        ".validate": "newData.hasChildren(['uid','type','startDate','endDate','status']) && (auth.token.admin === true || newData.child('status').val() === 'pending')"
+      }
+    },
+    "leaveBalances": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.token.admin === true"
+      }
+    },
+    "staff": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.token.admin === true || (auth.uid === $uid && !data.exists() && newData.exists()))",
+        ".validate": "newData.hasChildren(['name','role','approved','status','email','phone','departmentId','designation'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+        },
+        "role": {
+          ".validate": "newData.val() === 'employee'"
+        },
+        "approved": {
+          ".validate": "newData.isBoolean() && (auth.token.admin === true || newData.val() === false)"
+        },
+        "status": {
+          ".validate": "newData.isString() && (auth.token.admin === true || newData.val() === 'pending')"
+        },
+        "employeeId": {
+          ".validate": "auth.token.admin === true && (!data.exists() || data.val() === newData.val())"
+        },
+        "email": {
+          ".validate": "newData.isString() && (auth.token.admin === true || newData.val() === auth.token.email)"
+        },
+        "phone": {
+          ".write": "auth != null && auth.uid === $uid && data.parent().child('status').val() === 'active'",
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "departmentId": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "designation": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "registrationRequests": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$uid": {
+        ".write": "auth != null && (auth.token.admin === true || (auth.uid === $uid && !data.exists() && newData.exists()))",
+        ".validate": "newData.hasChildren(['status','submittedAt'])",
+        "status": {
+          ".validate": "auth.token.admin === true || newData.val() === 'pending'"
+        },
+        "submittedAt": {
+          ".validate": "newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "employeeIdCounter": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true",
+      ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() + 1 : newData.val() === 1)"
+    },
+    "auditLogs": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$id": {
+        ".write": "auth != null && auth.token.admin === true && !data.exists()",
+        ".validate": "newData.hasChildren(['action','actorUid','actorRole','at']) && newData.child('actorUid').val() === auth.uid && newData.child('at').val() === now"
+      }
+    },
+    "notificationReads": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.admin === true",
+        ".write": "auth != null && auth.uid === $uid && auth.token.admin === true",
+        "$id": {
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "notifications": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true)",
+        "$id": {
+          ".write": "auth != null && auth.token.admin === true && !data.exists()",
+          "read": {
+            ".write": "auth != null && auth.uid === $uid && data.exists()",
+            ".validate": "newData.isBoolean() && (auth.token.admin === true || newData.val() === true)"
+          }
+        }
+      }
+    }
+  }
+}
